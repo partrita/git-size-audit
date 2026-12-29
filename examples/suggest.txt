@@ -1,0 +1,71 @@
+git-size-audit 0.1.0 — cleanup suggestions for .
+
+READ-ONLY: git-size-audit only prints the commands below. Nothing here has been executed and no repository files were touched.
+
+Summary
+  Unique blob data : 13.2 MiB across 9 blobs (29 objects scanned)
+  From HEAD        : 6 blobs, 8.0 MiB
+  History only     : 3 blobs, 5.2 MiB (deleted in HEAD, still in every clone)
+  Duplicate in HEAD: 1 blob(s), 1.5 MiB wasted on extra paths
+  Threshold        : blobs >= 1.0 MiB (4 matching)
+
+1. Back up the repository first — history rewriting is destructive and cannot be undone
+     git clone --mirror <repo-url> repo-backup.git
+
+2. Install git-filter-repo (the supported successor to git filter-branch)
+     pipx install git-filter-repo        # or: pip install git-filter-repo
+
+3. Remove large blobs from history — pick ONE approach (a, b or c)
+   3a. Broad cut: drop every blob larger than 1.0 MiB from all commits
+         git filter-repo --strip-blobs-bigger-than 1M
+
+   3b. Exact cut: drop only these blob ids from all commits
+         git filter-repo --strip-blobs-with-ids strip-ids.txt
+       where strip-ids.txt contains one full blob id per line:
+         530b000c21d7902ec56557f290cc8c05a93720fa  (6.0 MiB, live, models/weights.npy)
+         1a66da547554d35f1dc639af9c9431cd6c0c9971  (3.0 MiB, deleted, data/training_dump.bin)
+         9a5238a01554e840ffd89d38e012b9d8316ecc08  (2.2 MiB, deleted, docs/report.pdf)
+         eafe05242244ed2ff0d11d35191eaaef3f557d51  (1.5 MiB, live, assets/logo-copy.png)
+
+   3c. Path cut: drop a specific path from every commit (one command per path)
+         git filter-repo --invert-paths --path models/weights.npy
+         git filter-repo --invert-paths --path data/training_dump.bin
+         git filter-repo --invert-paths --path docs/report.pdf
+         git filter-repo --invert-paths --path assets/logo-copy.png
+       (this removes every version of the path; for live files see step 4 first)
+
+4. Large files still tracked in HEAD (live blobs)
+   Stripping a live blob deletes its path from the current checkout. If the file is still
+   needed, move it out of git (Git LFS, a release asset, cloud storage) before rewriting history.
+     models/weights.npy  (6.0 MiB)
+        git rm --cached models/weights.npy
+        echo models/weights.npy >> .gitignore
+        git commit -m 'Stop tracking large file models/weights.npy'
+        # then repeat step 3 if the blob should also leave history
+     assets/logo-copy.png  (1.5 MiB, referenced by 2 paths in HEAD)
+        git rm --cached assets/logo-copy.png
+        echo assets/logo-copy.png >> .gitignore
+        git commit -m 'Stop tracking large file assets/logo-copy.png'
+        # then repeat step 3 if the blob should also leave history
+
+5. Prune locally, verify, then publish
+     git reflog expire --expire=now --all && git gc --prune=now --aggressive
+     git-size-audit scan . --fail-over 1M
+     git push --force --all
+     git push --force --tags
+   Every collaborator must re-clone (or hard-reset to the rewritten history); open pull requests
+   still point at the old commits.
+
+Notes
+  - Rewriting history changes every commit id: forks, open PRs, tags and pinned SHAs are affected.
+    Tell your team before you push the rewrite, and never rewrite a branch you do not control.
+  - If git-filter-repo is not allowed, BFG removes the same blobs:
+      java -jar bfg.jar --strip-blobs-bigger-than 1M
+  - To keep the files but shrink history, use Git LFS instead: `git lfs track '*.npy'`.
+
+Blobs covered by these suggestions (>= 1.0 MiB, largest first)
+  SIZE     STATUS   BLOB          PATH
+  6.0 MiB  live     530b000c21d7  models/weights.npy
+  3.0 MiB  deleted  1a66da547554  data/training_dump.bin
+  2.2 MiB  deleted  9a5238a01554  docs/report.pdf
+  1.5 MiB  live     eafe05242244  assets/logo-copy.png  (+1 more path(s) in HEAD)

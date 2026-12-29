@@ -1,0 +1,101 @@
+{
+  "tool": "git-size-audit",
+  "version": "0.1.0",
+  "repo": ".",
+  "head": "eb2930c3b0acc7fb31125f599bf6afd31f355593",
+  "branch": "main",
+  "min_size": 1048576,
+  "top": 3,
+  "summary": {
+    "objects": 29,
+    "blobs": 9,
+    "blob_bytes": 13828987,
+    "blob_bytes_human": "13.2 MiB",
+    "live_blobs": 6,
+    "live_bytes": 8376379,
+    "history_only_blobs": 3,
+    "history_only_bytes": 5452608,
+    "duplicate_blobs": 1,
+    "duplicate_wasted_bytes": 1572864,
+    "matching_blobs": 4
+  },
+  "largest_blobs": [
+    {
+      "sha": "530b000c21d7902ec56557f290cc8c05a93720fa",
+      "size": 6291456,
+      "size_human": "6.0 MiB",
+      "status": "live",
+      "ext": ".npy",
+      "paths": 1,
+      "path": "models/weights.npy"
+    },
+    {
+      "sha": "1a66da547554d35f1dc639af9c9431cd6c0c9971",
+      "size": 3145728,
+      "size_human": "3.0 MiB",
+      "status": "deleted",
+      "ext": ".bin",
+      "paths": 0,
+      "path": "data/training_dump.bin"
+    },
+    {
+      "sha": "9a5238a01554e840ffd89d38e012b9d8316ecc08",
+      "size": 2306864,
+      "size_human": "2.2 MiB",
+      "status": "deleted",
+      "ext": ".pdf",
+      "paths": 0,
+      "path": "docs/report.pdf"
+    }
+  ],
+  "extensions": [
+    {
+      "ext": ".npy",
+      "blobs": 1,
+      "bytes": 6291456,
+      "bytes_human": "6.0 MiB"
+    },
+    {
+      "ext": ".bin",
+      "blobs": 1,
+      "bytes": 3145728,
+      "bytes_human": "3.0 MiB"
+    },
+    {
+      "ext": ".pdf",
+      "blobs": 2,
+      "bytes": 2818864,
+      "bytes_human": "2.7 MiB"
+    },
+    {
+      "ext": ".png",
+      "blobs": 1,
+      "bytes": 1572864,
+      "bytes_human": "1.5 MiB"
+    },
+    {
+      "ext": "",
+      "blobs": 2,
+      "bytes": 38,
+      "bytes_human": "38 B"
+    },
+    {
+      "ext": ".py",
+      "blobs": 1,
+      "bytes": 25,
+      "bytes_human": "25 B"
+    },
+    {
+      "ext": ".md",
+      "blobs": 1,
+      "bytes": 12,
+      "bytes_human": "12 B"
+    }
+  ],
+  "insights": [
+    "3 blob(s) (5.2 MiB) are reachable from history but not from HEAD — files deleted in a later commit stay in every clone until history is rewritten.",
+    "1 blob(s) are referenced by more than one path in HEAD — 1.5 MiB is wasted on duplicate checkouts of identical content.",
+    "A single blob (models/weights.npy, 6.0 MiB) holds 45% of all unique blob bytes."
+  ],
+  "gate": null
+}
