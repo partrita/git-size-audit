@@ -13,11 +13,16 @@ PY="${PYTHON:-python3}"
 
 if [ -n "${GIT_SIZE_AUDIT_BIN:-}" ]; then
   BIN="$GIT_SIZE_AUDIT_BIN"
-elif command -v git-size-audit >/dev/null 2>&1; then
-  BIN="git-size-audit"
+elif [ -x "$ROOT/target/release/git-size-audit" ]; then
+  BIN="$ROOT/target/release/git-size-audit"
+elif [ -x "$ROOT/target/x86_64-unknown-linux-musl/release/git-size-audit" ]; then
+  BIN="$ROOT/target/x86_64-unknown-linux-musl/release/git-size-audit"
+elif command -v cargo >/dev/null 2>&1; then
+  cargo build --release --quiet --manifest-path "$ROOT/Cargo.toml"
+  BIN="$ROOT/target/release/git-size-audit"
 else
-  BIN="$PY -m git_size_audit"
-  export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+  echo "::error::no git-size-audit binary found — set GIT_SIZE_AUDIT_BIN or run 'cargo build --release'" >&2
+  exit 1
 fi
 
 run() { $BIN "$@"; }

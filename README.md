@@ -2,15 +2,17 @@
 
 [![CI](https://github.com/partrita/git-size-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/partrita/git-size-audit/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/partrita/git-size-audit?color=blue)](https://github.com/partrita/git-size-audit/releases)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
-[![dependencies: none](https://img.shields.io/badge/dependencies-none*-brightgreen.svg)](pyproject.toml)
+[![Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-orange.svg?logo=rust&logoColor=white)](Cargo.toml)
+[![pure Rust](https://img.shields.io/badge/pure%20Rust-single%20binary-brightgreen.svg)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 **Your repo has 40 MB of files. Why is the clone 900 MB?**
 
 Because git never forgets. A 300 MB dataset deleted three years ago still lives in every clone, a model checkpoint committed twice is stored twice in the working tree, and `git gc` cannot help with any of it. `git-size-audit` walks the whole history (every branch, tag and stash) with read-only git plumbing, tells you exactly which blobs are responsible, and **drafts** `git filter-repo` cleanup commands for review — it never executes them and never modifies your repository.
 
-<sub>`*` no runtime dependencies on Python 3.10+ — the standard library plus the `git` CLI you already have.</sub>
+<sub>**v0.2.0 — a pure Rust rewrite (single static binary, zero crate dependencies)** — no Python runtime, no libc,
+no C compiler; the only external tool is the `git` CLI you already have. The v0.1.0 Python implementation remains in
+git history at tag `v0.1.0`.</sub>
 
 ## What it tells you
 
@@ -29,20 +31,28 @@ Because git never forgets. A 300 MB dataset deleted three years ago still lives 
 
 ## Install
 
-No install needed — run straight from git with [`uvx`](https://docs.astral.sh/uv/):
+**Prebuilt static binary (Linux x86_64, musl — no libc, no Python):** download the
+`git-size-audit-x86_64-unknown-linux-musl` asset from the
+[v0.2.0 release](https://github.com/partrita/git-size-audit/releases/tag/v0.2.0), `chmod +x` it and run it:
 
 ```bash
-uvx --from git+https://github.com/partrita/git-size-audit git-size-audit scan .
+curl -LO https://github.com/partrita/git-size-audit/releases/download/v0.2.0/git-size-audit-x86_64-unknown-linux-musl
+chmod +x git-size-audit-x86_64-unknown-linux-musl
+mv git-size-audit-x86_64-unknown-linux-musl ~/.local/bin/git-size-audit
+git-size-audit scan .
 ```
 
-Or install it:
+**From source** (Rust 1.80+, no dependencies to download):
 
 ```bash
-pip install git+https://github.com/partrita/git-size-audit
-# PyPI release is planned — until then install from git (or clone + pip install -e .)
+git clone https://github.com/partrita/git-size-audit && cd git-size-audit
+cargo build --release            # target/release/git-size-audit
+# or a fully static musl build:
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl
 ```
 
-Requires Python 3.10+ and `git` on `PATH`.
+Requires `git` on `PATH`.
 
 ## Quick start
 
@@ -72,8 +82,9 @@ git-size-audit version
 ```yaml
 - name: Audit repository size
   run: |
-    uvx --from git+https://github.com/partrita/git-size-audit git-size-audit scan . \
-      --format markdown --output size-report.md --fail-over 5M
+    curl -fsSL https://github.com/partrita/git-size-audit/releases/download/v0.2.0/git-size-audit-x86_64-unknown-linux-musl -o git-size-audit
+    chmod +x git-size-audit
+    ./git-size-audit scan . --format markdown --output size-report.md --fail-over 5M
 
 - name: Publish the size report
   if: always()
@@ -108,7 +119,7 @@ bash examples/run_demo.sh
 `git-size-audit scan . --top 3` (`examples/report.txt`):
 
 ```text
-git-size-audit 0.1.0 — repository size audit
+git-size-audit 0.2.0 — repository size audit
 
 Repository      : .
 HEAD            : eb2930c3b0ac (main)
@@ -146,7 +157,7 @@ Insights
 `git-size-audit suggest . --min-size 1M` (`examples/suggest.txt`) — note the `READ-ONLY` banner: nothing below is executed:
 
 ```text
-git-size-audit 0.1.0 — cleanup suggestions for .
+git-size-audit 0.2.0 — cleanup suggestions for .
 
 READ-ONLY: git-size-audit only prints the commands below. Nothing here has been executed and no repository files were touched.
 
@@ -224,7 +235,7 @@ Blobs covered by these suggestions (>= 1.0 MiB, largest first)
 ```json
 {
   "tool": "git-size-audit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "repo": ".",
   "head": "…",
   "branch": "main",
@@ -276,16 +287,43 @@ If nothing reaches `--min-size`, it says so and lists the other usual causes of 
 - `rev-list --objects --all` reports one path per blob; for blobs in `HEAD` the path(s) come from `git ls-tree -r HEAD` (and `paths` counts them). Renames show the path git picked.
 - Submodules are skipped (they are commits, not blobs); LFS pointer files are counted by their tiny pointer size, not the LFS object.
 - Path length is not truncated in tables; very long paths widen the table rather than being clipped.
+- Long options must be spelled out in full (`--format`, not `--form`): the v0.1.0 argparse CLI accepted unambiguous
+  prefixes; the Rust CLI does not.
+
+## Benchmarks (Python v0.1.0 → Rust v0.2.0)
+
+Same repository scanned by the Python v0.1.0 baseline (from tag `v0.1.0`, CPython 3.12) and the static Rust v0.2.0
+binary, warm median of 3 runs, **byte-identical output** (only the embedded version string differs).
+
+Dataset: a deterministic synthetic repository (`git fast-import`, seed 20261230) with 821 commits, 56,246 objects
+(48,176 unique blobs), 85 MB packed — ~4,000 files per commit across 8 directories, deleted big blobs, duplicated
+blobs, a side branch and a tag.
+
+| Workload | Python v0.1.0 | Rust v0.2.0 | Speed-up |
+|---|---:|---:|---:|
+| `scan` bench repo (text) | 1.023 s | 0.880 s | **1.2×** |
+| `scan` bench repo (`--format json`) | 1.036 s | 0.863 s | **1.2×** |
+| `scan` bench repo (`--format markdown`) | 1.007 s | 0.890 s | **1.1×** |
+| `scan --top 0 --min-size 0 --format json` (10.2 MB output) | 1.277 s | 0.969 s | **1.3×** |
+| `scan --fail-over 1M --format json` (gate fail, exit 1) | 1.014 s | 0.869 s | **1.2×** |
+| `suggest` bench repo (default 1M) | 1.029 s | 0.892 s | **1.2×** |
+
+The wall time is dominated by the two git plumbing subprocesses (`git rev-list --objects --all` alone is ~0.6 s of
+the ~0.87 s), so this workload is Amdahl-capped; the tool's own parsing/rendering is ~2× faster than the Python
+implementation and the startup cost is effectively zero.
 
 ## Development
 
 ```bash
-uv venv && uv pip install -e ".[dev]"
-pytest            # 106 tests
-ruff check .
-bash examples/run_demo.sh   # regenerate examples/ (then `git diff --exit-code -- examples/`)
-uv build          # wheel + sdist
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test                      # 75 tests: 20 unit, 16 CLI, 11 render, 13 scanner, 10 suggest, 5 demo/examples
+bash examples/run_demo.sh       # regenerate examples/ (demo runs the Rust binary; CI checks git diff --exit-code)
+cargo build --release --target x86_64-unknown-linux-musl
 ```
+
+Layout: `src/{cli,gitio,scanner,render,suggest,sizes,helptext,json}.rs` + `src/{lib,main}.rs`, Rust integration
+tests in `tests/`, CI workflow in [`ci/ci.yml`](ci/ci.yml) (Rust: fmt, clippy, test, demo diff, static musl build).
 
 ## License
 

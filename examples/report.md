@@ -1,6 +1,6 @@
 # git-size-audit report
 
-`git-size-audit` 0.1.0 — full-history blob audit of `.`
+`git-size-audit` 0.2.0 — full-history blob audit of `.`
 
 | Fact | Value |
 |---|---|

@@ -1,6 +1,6 @@
 {
   "tool": "git-size-audit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "repo": ".",
   "head": "eb2930c3b0acc7fb31125f599bf6afd31f355593",
   "branch": "main",

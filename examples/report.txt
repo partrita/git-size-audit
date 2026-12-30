@@ -1,4 +1,4 @@
-git-size-audit 0.1.0 — repository size audit
+git-size-audit 0.2.0 — repository size audit
 
 Repository      : .
 HEAD            : eb2930c3b0ac (main)

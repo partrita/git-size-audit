@@ -1,4 +1,4 @@
-git-size-audit 0.1.0 — cleanup suggestions for .
+git-size-audit 0.2.0 — cleanup suggestions for .
 
 READ-ONLY: git-size-audit only prints the commands below. Nothing here has been executed and no repository files were touched.
 
